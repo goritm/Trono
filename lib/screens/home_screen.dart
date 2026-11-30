@@ -172,23 +172,6 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _handleAddPast(BuildContext context) async {
-    final s = AppStrings.of(context);
-    final result = await showLogDetailSheet(
-      context,
-      mode: LogSheetMode.createPast,
-      defaultShareLevel: controller.defaultShareLevel,
-      favoritePlaces: controller.favoritePlaces,
-    );
-    if (result?.savedLog == null) return;
-    final unlocks = await controller.saveLog(result!.savedLog!);
-    if (!context.mounted) return;
-    showTronoToast(context, s.savedInstantToast);
-    if (unlocks.hasAnything) {
-      await showUnlockCelebrationIfNeeded(context, unlocks);
-    }
-  }
-
   Future<void> _handleEditLog(BuildContext context, BathroomLog log) async {
     final s = AppStrings.of(context);
     final result = await showLogDetailSheet(
@@ -768,43 +751,16 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
               const SizedBox(height: 26),
 
-              // Today / Recent History Header + discreet "+ Past" shortcut
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      (todayLogs.isNotEmpty ? s.todayHistory : s.recentHistory)
-                          .toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.8,
-                        color: TronoColors.muted(context),
-                      ),
-                    ),
-                  ),
-                  TextButton(
-                    key: const ValueKey('home_add_past_btn'),
-                    onPressed: () => _handleAddPast(context),
-                    style: TextButton.styleFrom(
-                      foregroundColor: TronoColors.terracotta,
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: Text(
-                      s.addPastShortBtn,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
-                ],
+              // Today / Recent History Header
+              Text(
+                (todayLogs.isNotEmpty ? s.todayHistory : s.recentHistory)
+                    .toUpperCase(),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.8,
+                  color: TronoColors.muted(context),
+                ),
               ),
               const SizedBox(height: 12),
 

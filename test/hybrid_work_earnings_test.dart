@@ -229,12 +229,10 @@ void main() {
 
       final faEst = InsightsEngine.calculateLogEarnings(
         workFalseAlarm,
-        hourlyRate: 30.0, // 120/3600 * 30 = 1.00
+        hourlyRate: 30.0,
       );
-      expect(faEst, isNotNull);
-      expect(faEst!.amount, closeTo(1.00, 0.001));
-      expect(faEst.isEstimated, isTrue);
-      expect(faEst.secondsUsed, 120);
+      // False alarms are strictly informational and never earn throne pay
+      expect(faEst, isNull);
     });
 
     test('returns null when hourlyRate is null/zero or visit is non-work', () {

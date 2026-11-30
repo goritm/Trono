@@ -110,7 +110,10 @@ class InsightsEngine {
     BathroomLog log, {
     required double? hourlyRate,
   }) {
-    if (!log.isWorkVisit || hourlyRate == null || hourlyRate <= 0) {
+    if (!log.type.includesPoop ||
+        !log.isWorkVisit ||
+        hourlyRate == null ||
+        hourlyRate <= 0) {
       return null;
     }
     final hasExact = log.durationSeconds != null && log.durationSeconds! > 0;
@@ -149,7 +152,7 @@ class InsightsEngine {
     int monthSecs = 0;
 
     for (final l in logs) {
-      if (!l.isWorkVisit) continue;
+      if (!l.type.includesPoop || !l.isWorkVisit) continue;
       final secs = _estimatedSeconds(l);
       totalVisits++;
       totalSecs += secs;

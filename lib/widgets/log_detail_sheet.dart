@@ -196,6 +196,9 @@ class _LogDetailSheetBodyState extends State<_LogDetailSheetBody> {
       finalTags.remove(BathroomLog.wfhTag);
     }
     final finalLocationKind = _isWfh ? LocationKind.home : _locationKind;
+    final hideRating =
+        finalLocationKind == LocationKind.home ||
+        finalLocationKind == LocationKind.work;
     final result = BathroomLog(
       id: base?.id ?? const Uuid().v4(),
       type: _type,
@@ -215,13 +218,26 @@ class _LogDetailSheetBodyState extends State<_LogDetailSheetBody> {
       placeLabel: _placeController.text.trim().isEmpty
           ? null
           : _placeController.text.trim(),
-      rating: _rating,
+      rating: hideRating ? null : _rating,
       shareLevel: _shareLevel,
       syncStatus: base?.syncStatus ?? SyncStatus.localOnly,
       createdAt: base?.createdAt ?? now,
       updatedAt: now,
     );
     Navigator.of(context).pop(LogDetailSheetResult(savedLog: result));
+  }
+
+  void _adjustDurationMinutes(int deltaMinutes) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      final current = _durationSeconds ?? 0;
+      final next = current + (deltaMinutes * 60);
+      if (next <= 0) {
+        _durationSeconds = null;
+      } else {
+        _durationSeconds = next.clamp(60, 14400);
+      }
+    });
   }
 
   @override
@@ -311,136 +327,33 @@ class _LogDetailSheetBodyState extends State<_LogDetailSheetBody> {
                     ),
                     const SizedBox(height: 18),
 
-                    // Date/time selector (visible when logging past visits or editing)
-                    if (widget.mode != LogSheetMode.quickFollowUp) ...[
-                      _SectionLabel(s.dateTimeField),
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        onPressed: _pickDateTime,
-                        icon: const Icon(Icons.schedule_rounded, size: 18),
-                        label: Text(
-                          DateFormat(
-                            'EEE, d MMM yyyy · HH:mm',
-                            s.locale.languageCode,
-                          ).format(_timestamp),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          alignment: Alignment.centerLeft,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                    ],
-
-                    // 1. Bristol Scale (first & fastest when logging poop)
-                    if (_type.includesPoop) ...[
-                      _SectionLabel(s.bristolField),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        height: 86,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: 7,
-                          separatorBuilder: (_, _) => const SizedBox(width: 8),
-                          itemBuilder: (context, index) {
-                            final b = index + 1;
-                            final selected = _bristolType == b;
-                            return InkWell(
-                              borderRadius: BorderRadius.circular(16),
-                              onTap: () => setState(() {
-                                _bristolType = selected ? null : b;
-                              }),
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 160),
-                                width: 92,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: selected
-                                      ? scheme.primaryContainer
-                                      : scheme.surfaceContainerHighest
-                                          .withValues(alpha: 0.5),
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: selected
-                                        ? scheme.primary
-                                        : Colors.transparent,
-                                    width: 1.8,
-                                  ),
-                                ),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      s.bristolEmoji(b),
-                                      style: const TextStyle(fontSize: 22),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      s.bristolShort(b),
-                                      textAlign: TextAlign.center,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: selected
-                                            ? FontWeight.w800
-                                            : FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                      if (_bristolType != null) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          s.bristolHint(_bristolType!),
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: scheme.primary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 18),
-                    ],
-
-                    // 2. Food & digestive triggers (moved right near the top!)
-                    _SectionLabel(s.tagsField),
+                    // 1. Date & time selector (always visible so users can backdate right away)
+                    _SectionLabel(s.dateTimeField),
                     const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: kDefaultQuickTags.map((tag) {
-                        final selected = _tags.contains(tag);
-                        return FilterChip(
-                          label: Text(s.tagLabel(tag)),
-                          selected: selected,
-                          onSelected: (val) => setState(() {
-                            if (val) {
-                              _tags.add(tag);
-                            } else {
-                              _tags.remove(tag);
-                            }
-                          }),
-                        );
-                      }).toList(),
+                    OutlinedButton.icon(
+                      key: const ValueKey('log_sheet_datetime_btn'),
+                      onPressed: _pickDateTime,
+                      icon: const Icon(Icons.schedule_rounded, size: 18),
+                      label: Text(
+                        DateFormat(
+                          'EEE, d MMM yyyy · HH:mm',
+                          s.locale.languageCode,
+                        ).format(_timestamp),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        alignment: Alignment.centerLeft,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 18),
 
-                    // 3. Location: Home / WFH / Work / Away + GPS Pin + Place Label
+                    // 2. Location: Home / WFH / Work / Away + GPS Pin + Place Label
                     _SectionLabel(s.locationField),
                     const SizedBox(height: 8),
                     Wrap(
@@ -585,23 +498,163 @@ class _LogDetailSheetBodyState extends State<_LogDetailSheetBody> {
                     ),
                     const SizedBox(height: 18),
 
-                    // 3.5 Bathroom Rating (1–5 ⭐)
+                    // 3. Duration (editable with -1 min / +1 min stepper + quick presets)
                     _SectionLabel(
-                      _rating != null
-                          ? '${s.bathroomRatingField} · ${s.ratingLabel(_rating!)}'
-                          : s.bathroomRatingField,
+                      _durationSeconds != null
+                          ? '${s.durationField} · ${s.formatDuration(_durationSeconds!)}'
+                          : s.durationField,
                     ),
                     const SizedBox(height: 8),
-                    _StarRatingPicker(
-                      rating: _rating,
-                      onChanged: (value) {
-                        HapticFeedback.selectionClick();
-                        setState(() => _rating = value);
-                      },
+                    Row(
+                      children: [
+                        OutlinedButton(
+                          key: const ValueKey('duration_minus_1m'),
+                          onPressed: (_durationSeconds ?? 0) > 0
+                              ? () => _adjustDurationMinutes(-1)
+                              : null,
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            minimumSize: Size.zero,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: const Text(
+                            '-1 min',
+                            style: TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Container(
+                            key: const ValueKey('duration_value_pill'),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 9,
+                            ),
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainerHighest
+                                  .withValues(alpha: 0.5),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              _durationSeconds != null
+                                  ? s.formatDuration(_durationSeconds!)
+                                  : '—',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w900,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton(
+                          key: const ValueKey('duration_plus_1m'),
+                          onPressed: () => _adjustDurationMinutes(1),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            minimumSize: Size.zero,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: const Text(
+                            '+1 min',
+                            style: TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _quickDurationSeconds.map((secs) {
+                        final selected = _durationSeconds == secs;
+                        return ChoiceChip(
+                          label: Text(s.formatDuration(secs)),
+                          selected: selected,
+                          onSelected: (_) => setState(() {
+                            _durationSeconds = selected ? null : secs;
+                          }),
+                        );
+                      }).toList(),
                     ),
                     const SizedBox(height: 18),
 
-                    // 4. Size
+                    // 4. Bathroom Rating (only relevant for Away / public bathrooms, hidden for Home/WFH/Work)
+                    if (_locationKind != LocationKind.home &&
+                        _locationKind != LocationKind.work &&
+                        !_isWfh) ...[
+                      _SectionLabel(
+                        _rating != null
+                            ? '${s.bathroomRatingField} · ${s.ratingLabel(_rating!)}'
+                            : s.bathroomRatingField,
+                      ),
+                      const SizedBox(height: 8),
+                      _StarRatingPicker(
+                        key: const ValueKey('log_sheet_rating_picker'),
+                        rating: _rating,
+                        onChanged: (value) {
+                          HapticFeedback.selectionClick();
+                          setState(() => _rating = value);
+                        },
+                      ),
+                      const SizedBox(height: 18),
+                    ],
+
+                    // 5. Food & digestive triggers
+                    _SectionLabel(s.tagsField),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: kDefaultQuickTags.map((tag) {
+                        final selected = _tags.contains(tag);
+                        return FilterChip(
+                          label: Text(s.tagLabel(tag)),
+                          selected: selected,
+                          onSelected: (val) => setState(() {
+                            if (val) {
+                              _tags.add(tag);
+                            } else {
+                              _tags.remove(tag);
+                            }
+                          }),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 18),
+
+                    // 6. Effort / Feeling
+                    _SectionLabel(s.effortField),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: EffortLevel.values.map((ef) {
+                        final selected = _effort == ef;
+                        return ChoiceChip(
+                          label: Text('${ef.emoji} ${s.effortName(ef)}'),
+                          selected: selected,
+                          onSelected: (_) => setState(() {
+                            _effort = selected ? null : ef;
+                          }),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 18),
+
+                    // 7. Size
                     if (_type.includesPoop) ...[
                       _SectionLabel(s.sizeField),
                       const SizedBox(height: 8),
@@ -622,47 +675,84 @@ class _LogDetailSheetBodyState extends State<_LogDetailSheetBody> {
                       const SizedBox(height: 18),
                     ],
 
-                    // Effort / Feeling
-                    _SectionLabel(s.effortField),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: EffortLevel.values.map((ef) {
-                        final selected = _effort == ef;
-                        return ChoiceChip(
-                          label: Text('${ef.emoji} ${s.effortName(ef)}'),
-                          selected: selected,
-                          onSelected: (_) => setState(() {
-                            _effort = selected ? null : ef;
-                          }),
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 18),
-
-                    // Duration
-                    _SectionLabel(
-                      _durationSeconds != null
-                          ? '${s.durationField} · ${s.formatDuration(_durationSeconds!)}'
-                          : s.durationField,
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: _quickDurationSeconds.map((secs) {
-                        final selected = _durationSeconds == secs;
-                        return ChoiceChip(
-                          label: Text(s.formatDuration(secs)),
-                          selected: selected,
-                          onSelected: (_) => setState(() {
-                            _durationSeconds = selected ? null : secs;
-                          }),
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 18),
+                    // 8. Bristol Scale (optional clinical detail, placed lower)
+                    if (_type.includesPoop) ...[
+                      _SectionLabel(s.bristolField),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 86,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: 7,
+                          separatorBuilder: (_, _) => const SizedBox(width: 8),
+                          itemBuilder: (context, index) {
+                            final b = index + 1;
+                            final selected = _bristolType == b;
+                            return InkWell(
+                              borderRadius: BorderRadius.circular(16),
+                              onTap: () => setState(() {
+                                _bristolType = selected ? null : b;
+                              }),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 160),
+                                width: 92,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: selected
+                                      ? scheme.primaryContainer
+                                      : scheme.surfaceContainerHighest
+                                          .withValues(alpha: 0.5),
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: selected
+                                        ? scheme.primary
+                                        : Colors.transparent,
+                                    width: 1.8,
+                                  ),
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      s.bristolEmoji(b),
+                                      style: const TextStyle(fontSize: 22),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      s.bristolShort(b),
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: selected
+                                            ? FontWeight.w800
+                                            : FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      if (_bristolType != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          s.bristolHint(_bristolType!),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 18),
+                    ],
 
                     // Color (when poop or both)
                     if (_type.includesPoop) ...[
@@ -862,6 +952,7 @@ class _SectionLabel extends StatelessWidget {
 
 class _StarRatingPicker extends StatelessWidget {
   const _StarRatingPicker({
+    super.key,
     required this.rating,
     required this.onChanged,
   });
