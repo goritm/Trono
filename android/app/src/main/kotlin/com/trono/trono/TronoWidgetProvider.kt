@@ -21,9 +21,12 @@ import es.antonborri.home_widget.HomeWidgetBackgroundWorker
 import es.antonborri.home_widget.HomeWidgetPlugin
 import es.antonborri.home_widget.HomeWidgetProvider
 import io.flutter.FlutterInjector
+import org.json.JSONArray
+import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 import java.util.concurrent.Executors
 
 class TronoWidgetProvider : HomeWidgetProvider() {
@@ -37,6 +40,7 @@ class TronoWidgetProvider : HomeWidgetProvider() {
         private const val TIMER_START_MS_KEY = "timer_start_ms"
         private const val TODAY_DATE_KEY = "today_date"
         private const val FLASH_UNTIL_KEY = "widget_flash_until"
+        private const val PENDING_LOGS_KEY = "pending_widget_logs"
         private const val FLASH_DURATION_MS = 1400L
         private const val MAX_DURATION_SECONDS = 14400L
         private const val STALE_TIMER_MS = 12L * 60L * 60L * 1000L
@@ -325,14 +329,29 @@ class TronoWidgetProvider : HomeWidgetProvider() {
         val widgetData = HomeWidgetPlugin.getData(context)
         val currentToday = readTodayPoop(widgetData)
         val newToday = currentToday + 1
-        val flashUntil = System.currentTimeMillis() + FLASH_DURATION_MS
+        val nowMs = System.currentTimeMillis()
+        val flashUntil = nowMs + FLASH_DURATION_MS
+        val logId = UUID.randomUUID().toString()
+
+        // Durably persist the pending log in SharedPreferences on the native side
+        // BEFORE spawning any background Flutter isolate. Even if Android Doze /
+        // Standby kills HomeWidgetBackgroundWorker, TronoController will drain
+        // this queue idempotently into SQLite on the next app open/resume.
+        val updatedQueueJson = appendPendingLogJson(
+            existingJson = widgetData.getString(PENDING_LOGS_KEY, null),
+            id = logId,
+            type = "poop",
+            timestampMs = nowMs,
+            durationSeconds = durationSeconds
+        )
 
         widgetData.edit()
             .putInt("today_poop", newToday)
             .putString(TODAY_DATE_KEY, currentDateKey())
             .putLong(FLASH_UNTIL_KEY, flashUntil)
             .putLong(TIMER_START_MS_KEY, 0L)
-            .apply()
+            .putString(PENDING_LOGS_KEY, updatedQueueJson)
+            .commit()
 
         val (manager, ids) = getWidgetIds(context)
         for (id in ids) {
@@ -353,12 +372,36 @@ class TronoWidgetProvider : HomeWidgetProvider() {
         }
 
         val uriString = if (durationSeconds != null && durationSeconds > 0L) {
-            "trono://log?type=poop&duration=$durationSeconds"
+            "trono://log?type=poop&id=$logId&ts=$nowMs&duration=$durationSeconds"
         } else {
-            "trono://log?type=poop"
+            "trono://log?type=poop&id=$logId&ts=$nowMs"
         }
         enqueueBackgroundLogAsync(context, uriString)
         scheduleFlashReset(context)
+    }
+
+    private fun appendPendingLogJson(
+        existingJson: String?,
+        id: String,
+        type: String,
+        timestampMs: Long,
+        durationSeconds: Long?
+    ): String {
+        val arr = try {
+            if (existingJson.isNullOrBlank()) JSONArray() else JSONArray(existingJson)
+        } catch (_: Exception) {
+            JSONArray()
+        }
+        val item = JSONObject().apply {
+            put("id", id)
+            put("type", type)
+            put("timestampMs", timestampMs)
+            if (durationSeconds != null && durationSeconds > 0L) {
+                put("durationSeconds", durationSeconds)
+            }
+        }
+        arr.put(item)
+        return arr.toString()
     }
 
     override fun onAppWidgetOptionsChanged(

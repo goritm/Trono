@@ -102,6 +102,9 @@ class StatsCalculator {
     final current = now ?? DateTime.now();
     final today = DateUtils.dateOnly(current);
 
+    // False alarms are strictly informational and never count toward Throne stats.
+    final throneLogs = logs.where((l) => l.type.includesPoop).toList();
+
     final dailyCounts = <DateTime, int>{};
     final hourlyCounts = List<int>.filled(24, 0);
 
@@ -115,7 +118,7 @@ class StatsCalculator {
     int weekPoop = 0;
     int monthTotal = 0;
     int monthPoop = 0;
-    int allTotal = logs.length;
+    int allTotal = throneLogs.length;
     int allPoop = 0;
 
     int homePoopCount = 0;
@@ -128,7 +131,7 @@ class StatsCalculator {
     DateTime? longestSessionDate;
     int totalBathroomSeconds = 0;
 
-    for (final log in logs) {
+    for (final log in throneLogs) {
       final day = DateUtils.dateOnly(log.timestamp);
       dailyCounts[day] = (dailyCounts[day] ?? 0) + 1;
       hourlyCounts[log.timestamp.hour]++;
@@ -239,7 +242,7 @@ class StatsCalculator {
       cursor = cursor.subtract(const Duration(days: 1));
     }
 
-    final distinctSpots = LocationService.countDistinctSpots(logs);
+    final distinctSpots = LocationService.countDistinctSpots(throneLogs);
 
     return StatsSummary(
       todayTotal: todayTotal,

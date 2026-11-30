@@ -106,11 +106,10 @@ void main() {
         await tester.tap(find.text('Open Quick'));
         await tester.pumpAndSettle();
 
-        // Both Throne & False alarm chips are available right away in quickFollowUp
+        // Both Throne & False alarm chips + Date/Time are available right away in quickFollowUp
         expect(find.text('👑 Trono'), findsOneWidget);
         expect(find.text('💨 Falsa alarma'), findsOneWidget);
-        // Date/Time picker stays hidden in quickFollowUp
-        expect(find.text('Fecha y hora'), findsNothing);
+        expect(find.text('Fecha y hora'), findsOneWidget);
 
         // Switching to False alarm hides Bristol scale and saves as falseAlarm
         await tester.tap(find.text('💨 Falsa alarma'));

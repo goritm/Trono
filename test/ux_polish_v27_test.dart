@@ -387,10 +387,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 1. Idle state: no False Alarm shortcut; single Start timer button; + Past in history header
+      // 1. Idle state: no False Alarm shortcut; single Start timer button; no redundant + Past button
       expect(find.text('False alarm'), findsNothing);
       expect(find.byKey(const ValueKey('home_start_timer_btn')), findsOneWidget);
-      expect(find.byKey(const ValueKey('home_add_past_btn')), findsOneWidget);
+      expect(find.byKey(const ValueKey('home_add_past_btn')), findsNothing);
       expect(find.text('CLAIM THRONE'), findsOneWidget);
 
       // Select WFH via clean single-pill Location picker sheet so live earnings pill appears

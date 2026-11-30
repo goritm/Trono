@@ -70,20 +70,23 @@ class GamificationEngine {
     double? homeLat,
     double? homeLng,
   }) {
-    final totalLogs = logs.length;
-    final poopLogs = logs.where((l) => l.type.includesPoop).length;
-    final spicyLogs = logs.where((l) => l.tags.contains('spicy')).length;
+    // False alarms are strictly informational and never inflate Throne counts,
+    // streaks, territory stats, or base XP.
+    final thrones = logs.where((l) => l.type.includesPoop).toList();
+    final totalLogs = thrones.length;
+    final poopLogs = thrones.length;
+    final spicyLogs = thrones.where((l) => l.tags.contains('spicy')).length;
     final falseAlarms =
         logs.where((l) => l.type == BathroomType.falseAlarm).length;
-    final detailedLogs = logs.where((l) => l.hasDetails).length;
-    final nightOwlLogs = logs
+    final detailedLogs = thrones.where((l) => l.hasDetails).length;
+    final nightOwlLogs = thrones
         .where((l) => l.timestamp.hour >= 0 && l.timestamp.hour < 5)
         .length;
-    final earlyBirdLogs = logs
+    final earlyBirdLogs = thrones
         .where((l) => l.timestamp.hour >= 5 && l.timestamp.hour < 8)
         .length;
-    final workLogs = logs.where((l) => l.isWorkVisit).length;
-    final workMinutes = logs
+    final workLogs = thrones.where((l) => l.isWorkVisit).length;
+    final workMinutes = thrones
             .where((l) => l.isWorkVisit)
             .fold<int>(
               0,
@@ -91,31 +94,29 @@ class GamificationEngine {
                   sum +
                   ((l.durationSeconds != null && l.durationSeconds! > 0)
                       ? l.durationSeconds!
-                      : (l.type.includesPoop ? 300 : 120)),
+                      : 300),
             ) ~/
         60;
-    final coffeeLogs = logs.where((l) => l.tags.contains('coffee')).length;
-    final perfectBristolLogs = logs.where((l) => l.bristolType == 4).length;
-    final epicSizeLogs = logs.where((l) => l.size == PoopSize.epic).length;
+    final coffeeLogs = thrones.where((l) => l.tags.contains('coffee')).length;
+    final perfectBristolLogs = thrones.where((l) => l.bristolType == 4).length;
+    final epicSizeLogs = thrones.where((l) => l.size == PoopSize.epic).length;
     final marathonLogs =
-        logs.where((l) => (l.durationSeconds ?? 0) >= 900).length;
+        thrones.where((l) => (l.durationSeconds ?? 0) >= 900).length;
 
     // V1.5 Territory metrics
     int awayPoopLogs = 0;
     double maxDistKm = 0;
-    for (final l in logs) {
-      if (l.type.includesPoop) {
-        final loc = l.effectiveLocationKind ??
-            (l.hasCoordinates
-                ? LocationService.classifyAgainstHome(
-                    l.latitude!,
-                    l.longitude!,
-                    homeLat: homeLat,
-                    homeLng: homeLng,
-                  )
-                : null);
-        if (loc != null && loc.isAwayFromHome) awayPoopLogs++;
-      }
+    for (final l in thrones) {
+      final loc = l.effectiveLocationKind ??
+          (l.hasCoordinates
+              ? LocationService.classifyAgainstHome(
+                  l.latitude!,
+                  l.longitude!,
+                  homeLat: homeLat,
+                  homeLng: homeLng,
+                )
+              : null);
+      if (loc != null && loc.isAwayFromHome) awayPoopLogs++;
       if (l.hasCoordinates && homeLat != null && homeLng != null) {
         final dKm = LocationService.distanceMeters(
               homeLat,
@@ -127,11 +128,11 @@ class GamificationEngine {
         if (dKm > maxDistKm) maxDistKm = dKm;
       }
     }
-    final distinctSpots = LocationService.countDistinctSpots(logs);
+    final distinctSpots = LocationService.countDistinctSpots(thrones);
 
     // Visits per day & max streak
     final dayCounts = <DateTime, int>{};
-    for (final log in logs) {
+    for (final log in thrones) {
       final d = DateUtils.dateOnly(log.timestamp);
       dayCounts[d] = (dayCounts[d] ?? 0) + 1;
     }

@@ -123,14 +123,15 @@ void main() {
 
       expect(stats.todayTotal, 2);
       expect(stats.todayPoop, 2);
-      expect(stats.currentStreak, 3);
-      expect(stats.longestStreak, 3);
+      // Nov 24 log is a falseAlarm (informational only) -> excluded from streaks & averages
+      expect(stats.currentStreak, 2);
+      expect(stats.longestStreak, 2);
       expect(stats.peakHour, 9);
       expect(stats.recordDayCount, 2);
       expect(stats.longestSessionSeconds, 960);
-      expect(stats.weeklyAvg.daysSpan, 3);
-      expect(stats.weeklyAvg.avgTotalPerDay, closeTo(4 / 3, 0.01));
-      expect(stats.weeklyAvg.avgPoopPerDay, closeTo(3 / 3, 0.01));
+      expect(stats.weeklyAvg.daysSpan, 2);
+      expect(stats.weeklyAvg.avgTotalPerDay, closeTo(3 / 2, 0.01));
+      expect(stats.weeklyAvg.avgPoopPerDay, closeTo(3 / 2, 0.01));
 
       // V1.5 Territory stats
       expect(stats.homePoopCount, 1);

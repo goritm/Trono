@@ -1,6 +1,15 @@
 import 'bathroom_log.dart';
 
-const List<String> kReactionEmojis = ['👑', '🔥', '💀', '👏'];
+const List<String> kReactionEmojis = [
+  '👑',
+  '🔥',
+  '💀',
+  '👏',
+  '😭',
+  '😂',
+  '🫡',
+  '🤯',
+];
 
 const List<String> kAvatarEmojis = [
   '👑',

@@ -247,6 +247,7 @@ class TronoController extends ChangeNotifier {
   }
 
   Future<void> reloadLogs({bool suppressNotifications = false}) async {
+    await WidgetSyncService.drainPendingWidgetLogs(_repo, _settings);
     _logs = await _repo.getAllLogs();
     _recomputeDerived();
 
