@@ -8,7 +8,6 @@ const List<String> kReactionEmojis = [
   '😭',
   '😂',
   '🫡',
-  '🤯',
 ];
 
 const List<String> kAvatarEmojis = [
@@ -280,6 +279,13 @@ class SharedFeedItem {
   final String? placeLabel;
   final List<LogReaction> reactions;
   final List<LogComment> comments;
+
+  bool get isViewOnceWisdom =>
+      tags.contains(BathroomLog.viewOnceTag) && (note?.trim().isNotEmpty ?? false);
+
+  List<String> get visibleTags => tags
+      .where((t) => t != BathroomLog.wfhTag && t != BathroomLog.viewOnceTag)
+      .toList();
 
   int countForEmoji(String emoji) =>
       reactions.where((r) => r.emoji == emoji).length;

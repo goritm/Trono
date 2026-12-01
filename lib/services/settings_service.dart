@@ -21,7 +21,10 @@ class SettingsService {
   static const _kHighestRankLevel = 'highest_rank_level';
   static const _kHomeLat = 'home_lat';
   static const _kHomeLng = 'home_lng';
+  static const _kWorkLat = 'work_lat';
+  static const _kWorkLng = 'work_lng';
   static const _kAutoGps = 'auto_gps';
+  static const _kViewedWisdomIds = 'viewed_wisdom_log_ids';
   static const _kHourlyRate = 'hourly_rate';
   static const _kCurrencySymbol = 'currency_symbol';
   static const _kSelectedGroupId = 'selected_group_id';
@@ -152,6 +155,33 @@ class SettingsService {
     } else {
       await _prefs.setDouble(_kHomeLat, lat);
       await _prefs.setDouble(_kHomeLng, lng);
+    }
+  }
+
+  // V2.9 Work Base Coordinates (100% local, never synced)
+  double? get workLat => _prefs.getDouble(_kWorkLat);
+  double? get workLng => _prefs.getDouble(_kWorkLng);
+  bool get hasWorkLocation => workLat != null && workLng != null;
+
+  Future<void> setWorkLocation(double? lat, double? lng) async {
+    if (lat == null || lng == null) {
+      await _prefs.remove(_kWorkLat);
+      await _prefs.remove(_kWorkLng);
+    } else {
+      await _prefs.setDouble(_kWorkLat, lat);
+      await _prefs.setDouble(_kWorkLng, lng);
+    }
+  }
+
+  // V2.9 View-Once Throne Wisdom viewed log IDs (100% local)
+  Set<String> get viewedWisdomLogIds {
+    return (_prefs.getStringList(_kViewedWisdomIds) ?? const []).toSet();
+  }
+
+  Future<void> markWisdomLogViewed(String logId) async {
+    final current = viewedWisdomLogIds;
+    if (current.add(logId)) {
+      await _prefs.setStringList(_kViewedWisdomIds, current.toList());
     }
   }
 

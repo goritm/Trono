@@ -267,6 +267,27 @@ class AppStrings {
   String get homeNotSetSub => _t('Útil para detectar Casa vs Fuera sin tocar nada', 'Auto-detects Home vs Away automatically');
   String get homeSavedToast => _t('¡Ubicación de Casa guardada!', 'Home location saved!');
   String get clearHomeLabel => _t('Borrar ubicación de Casa', 'Clear Home location');
+  String get setWorkLocationLabel => _t('Guardar ubicación actual como Trabajo', 'Set current spot as Work');
+  String get workConfiguredSub => _t('Oficina configurada (radio 150 m) · Suma 💰 en Auto', 'Office set (150 m radius) · Auto-tracks 💰');
+  String get workNotSetSub => _t('Detecta Trabajo en Auto y suma Cobrado en el Trono', 'Auto-detects Work & tracks Paid on the Throne');
+  String get workSavedToast => _t('💼 ¡Ubicación de Trabajo guardada!', '💼 Work location saved!');
+  String get clearWorkLabel => _t('Borrar ubicación de Trabajo', 'Clear Work location');
+
+  // V2.9 Weekly Rivalry, Calendar Day Summary & View-Once Throne Wisdom
+  String get weeklyRivalryLabel => _t('PIQUE SEMANAL', 'THIS WEEK');
+  String get wisdomOracleBtn => _t('🎲 Oráculo', '🎲 Oracle');
+  String get wisdomViewOnceChip => _t('💣 1 vistazo', '💣 View once');
+  String get wisdomViewOnceHint => _t(
+    'Tus amigos solo podrán abrir tu frase una vez',
+    'Friends can only reveal your quote once',
+  );
+  String get wisdomSealedTitle => _t('Sabiduría secreta del Trono', 'Secret Throne Wisdom');
+  String get wisdomSealedSub => _t('Toca para revelar una sola vez', 'Tap to reveal once');
+  String get wisdomViewedLabel => _t('👁️ Sabiduría revelada · ya se evaporó', '👁️ Wisdom viewed · vanished');
+  String get wisdomSentByYouLabel => _t('💣 Enviada como sabiduría de 1 vistazo', '💣 Sent as 1-view wisdom');
+  String get wisdomPosterHeader => _t('SABIDURÍA DEL TRONO', 'THRONE WISDOM');
+  String get wisdomBurnBtn => _t('Cerrar y quemar 🔥', 'Close & burn 🔥');
+  String get daySummaryThrones => _t('tronos', 'thrones');
 
   // V2.2 Favorite Places & 1–5 ⭐ Bathroom Ratings
   String get bathroomRatingField => _t('Valoración del baño', 'Bathroom rating');

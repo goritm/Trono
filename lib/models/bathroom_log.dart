@@ -200,6 +200,10 @@ class BathroomLog {
   /// zero SQLite or Supabase migrations.
   static const String wfhTag = 'wfh';
 
+  /// Reserved internal tag marking the log's note as a View-Once Throne Wisdom
+  /// card in Friends Feed (zero Supabase schema changes required).
+  static const String viewOnceTag = '_view_once';
+
   const BathroomLog({
     required this.id,
     required this.type,
@@ -254,6 +258,10 @@ class BathroomLog {
 
   /// True when logged while working from home (WFH / Teletrabajo).
   bool get isWfh => tags.contains(wfhTag);
+
+  /// True when the note should appear as a sealed View-Once Throne Wisdom card.
+  bool get isViewOnceWisdom =>
+      tags.contains(viewOnceTag) && (note?.trim().isNotEmpty ?? false);
 
   /// Effective Home / Work / Away classification (falls back cleanly to legacy tags).
   LocationKind? get effectiveLocationKind {

@@ -80,6 +80,14 @@ class SocialController extends ChangeNotifier {
   GroupChallengesSnapshot get challenges => _challenges;
   int get leaderboardDays => _leaderboardDays;
 
+  bool isWisdomViewed(String logId) =>
+      _settings.viewedWisdomLogIds.contains(logId);
+
+  Future<void> markWisdomViewed(String logId) async {
+    await _settings.markWisdomLogViewed(logId);
+    notifyListeners();
+  }
+
   GroupWrappedSnapshot? buildGroupWeeklyWrapped() {
     final active = selectedGroup;
     if (active == null) return null;

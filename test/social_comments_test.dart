@@ -509,6 +509,8 @@ void main() {
         );
 
         // Tap pill2 -> empty state
+        await tester.ensureVisible(pill2);
+        await tester.pumpAndSettle();
         await tester.tap(pill2);
         await tester.pumpAndSettle();
         expect(find.text('No comments yet — be the first!'), findsOneWidget);
@@ -518,6 +520,8 @@ void main() {
         await tester.pumpAndSettle();
 
         // Tap pill1 -> shows friend's comment with NO delete icon
+        await tester.ensureVisible(pill1);
+        await tester.pumpAndSettle();
         await tester.tap(pill1);
         await tester.pumpAndSettle();
         expect(find.text('Speedrun record!'), findsOneWidget);

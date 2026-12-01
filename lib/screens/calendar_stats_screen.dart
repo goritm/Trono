@@ -103,6 +103,16 @@ class _CalendarStatsScreenState extends State<CalendarStatsScreen> {
           listenable: widget.controller,
           builder: (context, _) {
             final dayLogs = widget.controller.logsForDay(day);
+            final dayThrones =
+                dayLogs.where((l) => l.type.includesPoop).toList();
+            final dayTotalSeconds = dayThrones.fold<int>(
+              0,
+              (sum, l) => sum + (l.durationSeconds ?? 0),
+            );
+            final dayPaid = InsightsEngine.calculateTodayPaid(
+              dayLogs,
+              hourlyRate: widget.controller.hourlyRate,
+            );
             final title = DateFormat(
               'EEEE, d MMM yyyy',
               s.locale.languageCode,
@@ -188,6 +198,29 @@ class _CalendarStatsScreenState extends State<CalendarStatsScreen> {
                           ),
                         ],
                       ),
+                      if (dayThrones.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Wrap(
+                          key: const ValueKey('calendar_day_summary_strip'),
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            _DaySummaryPill(
+                              label: '👑 ${dayThrones.length} ${s.daySummaryThrones}',
+                            ),
+                            if (dayTotalSeconds > 0)
+                              _DaySummaryPill(
+                                label: '⏱ ${s.formatDuration(dayTotalSeconds)}',
+                              ),
+                            if (dayPaid > 0)
+                              _DaySummaryPill(
+                                label:
+                                    '💰 ${widget.controller.currencySymbol}${dayPaid.toStringAsFixed(2)}',
+                                isGold: true,
+                              ),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: 14),
                       Expanded(
                         child: dayLogs.isEmpty
@@ -1325,6 +1358,47 @@ class _RecordCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _DaySummaryPill extends StatelessWidget {
+  const _DaySummaryPill({
+    required this.label,
+    this.isGold = false,
+  });
+
+  final String label;
+  final bool isGold;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: isGold
+            ? (isDark ? const Color(0xFF2B2618) : const Color(0xFFFFF8E6))
+            : TronoColors.surface(context),
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(
+          color: isGold
+              ? TronoColors.gold.withValues(alpha: 0.55)
+              : TronoColors.border(context),
+          width: 1.3,
+        ),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+          color: isGold
+              ? (isDark ? TronoColors.gold : TronoColors.goldLip)
+              : TronoColors.ink(context),
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
       ),
     );
   }

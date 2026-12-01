@@ -36,6 +36,28 @@ class LocationService {
 
   static double _toRad(double deg) => deg * (math.pi / 180.0);
 
+  /// Classifies a coordinate against saved Home & Work GPS bases (150 m radius).
+  /// Checks Home first, then Work, then Away if at least one base is configured.
+  static LocationKind? classifyAgainstBases(
+    double lat,
+    double lng, {
+    double? homeLat,
+    double? homeLng,
+    double? workLat,
+    double? workLng,
+  }) {
+    final hasHome = homeLat != null && homeLng != null;
+    final hasWork = workLat != null && workLng != null;
+    if (!hasHome && !hasWork) return null;
+    if (hasHome && distanceMeters(lat, lng, homeLat, homeLng) <= homeRadiusMeters) {
+      return LocationKind.home;
+    }
+    if (hasWork && distanceMeters(lat, lng, workLat, workLng) <= homeRadiusMeters) {
+      return LocationKind.work;
+    }
+    return LocationKind.away;
+  }
+
   /// Classifies a coordinate as Home or Away given saved Home coordinates.
   static LocationKind? classifyAgainstHome(
     double lat,
@@ -43,9 +65,7 @@ class LocationService {
     double? homeLat,
     double? homeLng,
   }) {
-    if (homeLat == null || homeLng == null) return null;
-    final dist = distanceMeters(lat, lng, homeLat, homeLng);
-    return dist <= homeRadiusMeters ? LocationKind.home : LocationKind.away;
+    return classifyAgainstBases(lat, lng, homeLat: homeLat, homeLng: homeLng);
   }
 
   /// Counts unique geotagged locations (clustered within [distinctSpotRadiusMeters]).
