@@ -12,6 +12,7 @@ import 'package:trono/services/settings_service.dart';
 import 'package:trono/services/widget_sync_service.dart';
 import 'package:trono/theme/app_theme.dart';
 import 'package:trono/widgets/log_detail_sheet.dart';
+import 'package:trono/widgets/log_tile.dart';
 
 class _MemRepo implements BathroomRepository {
   final Map<String, BathroomLog> _map = {};
@@ -142,8 +143,9 @@ void main() {
       expect(gam.totalXp, 0);
     });
 
-    test('kReactionEmojis includes crying and additional expressive emojis', () {
-      expect(kReactionEmojis, containsAll(['👑', '🔥', '💀', '👏', '😭', '😂', '🫡', '🤯']));
+    test('kReactionEmojis has 7 clean single-row emojis without exploding head', () {
+      expect(kReactionEmojis, ['👑', '🔥', '💀', '👏', '😭', '😂', '🫡']);
+      expect(kReactionEmojis, isNot(contains('🤯')));
     });
 
     testWidgets(
@@ -241,6 +243,51 @@ void main() {
         await tester.pumpAndSettle();
         expect(result?.savedLog?.durationSeconds, 360);
         expect(result?.savedLog?.rating, isNull);
+      },
+    );
+
+    testWidgets(
+      'LogTile renders Location chip strictly before Earnings pill for Work visits',
+      (tester) async {
+        final now = DateTime(2026, 12, 1, 11, 0);
+        final workLog = BathroomLog(
+          id: 'w-order',
+          type: BathroomType.poop,
+          timestamp: now,
+          locationKind: LocationKind.work,
+          durationSeconds: 300,
+          createdAt: now,
+          updatedAt: now,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('en'),
+            supportedLocales: const [Locale('en'), Locale('es')],
+            localizationsDelegates: const [
+              AppStrings.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            theme: AppTheme.light(),
+            home: Scaffold(
+              body: LogTile(
+                log: workLog,
+                hourlyRate: 18.0,
+                currencySymbol: '€',
+                onTap: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final locRect = tester.getRect(
+          find.byKey(const ValueKey('log_tile_location_w-order')),
+        );
+        final earnRect = tester.getRect(
+          find.byKey(const ValueKey('log_tile_earnings_w-order')),
+        );
+        expect(locRect.left, lessThan(earnRect.left));
       },
     );
   });

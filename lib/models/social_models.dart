@@ -8,7 +8,6 @@ const List<String> kReactionEmojis = [
   '😭',
   '😂',
   '🫡',
-  '🤯',
 ];
 
 const List<String> kAvatarEmojis = [

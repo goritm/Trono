@@ -93,17 +93,22 @@ class _LogTileState extends State<LogTile> with SingleTickerProviderStateMixin {
             .format(log.timestamp)
         : DateFormat('HH:mm').format(log.timestamp);
 
-    final chips = <String>[];
+    String? locationChip;
     final loc = log.effectiveLocationKind;
     if (log.placeLabel != null && log.placeLabel!.trim().isNotEmpty) {
       final emoji = log.isWfh ? '💻' : (loc?.emoji ?? '📍');
-      chips.add('$emoji ${log.placeLabel!.trim()}');
+      locationChip = '$emoji ${log.placeLabel!.trim()}';
     } else if (log.isWfh) {
-      chips.add('💻 ${s.wfhLocationName}');
+      locationChip = '💻 ${s.wfhLocationName}';
     } else if (loc != null) {
-      chips.add('${loc.emoji} ${s.locationKindName(loc)}');
+      locationChip = '${loc.emoji} ${s.locationKindName(loc)}';
     } else if (log.hasCoordinates) {
-      chips.add('📍 GPS');
+      locationChip = '📍 GPS';
+    }
+
+    final chips = <String>[];
+    if (log.durationSeconds != null && log.durationSeconds! > 0) {
+      chips.add(s.formatDuration(log.durationSeconds!));
     }
     if (log.bristolType != null) {
       chips.add(s.bristolShort(log.bristolType!));
@@ -113,9 +118,6 @@ class _LogTileState extends State<LogTile> with SingleTickerProviderStateMixin {
     }
     if (log.effort != null) {
       chips.add(s.effortName(log.effort!));
-    }
-    if (log.durationSeconds != null && log.durationSeconds! > 0) {
-      chips.add(s.formatDuration(log.durationSeconds!));
     }
     for (final tag
         in log.tags.where((t) => t != BathroomLog.wfhTag).take(3)) {
@@ -192,12 +194,39 @@ class _LogTileState extends State<LogTile> with SingleTickerProviderStateMixin {
                     ),
                   ],
                 ),
-                if (chips.isNotEmpty || log.rating != null || earnings != null) ...[
+                if (locationChip != null ||
+                    chips.isNotEmpty ||
+                    log.rating != null ||
+                    earnings != null) ...[
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
                     children: [
+                      if (locationChip != null)
+                        Container(
+                          key: ValueKey('log_tile_location_${log.id}'),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: TronoColors.bg(context),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: TronoColors.border(context),
+                              width: 1.2,
+                            ),
+                          ),
+                          child: Text(
+                            locationChip,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: TronoColors.ink(context),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
                       if (earnings != null)
                         _EarningsPill(
                           key: ValueKey('log_tile_earnings_${log.id}'),

@@ -2060,9 +2060,9 @@ class _FeedItemCard extends StatelessWidget {
           ],
 
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 7,
-            runSpacing: 6,
+          Row(
+            key: ValueKey('feed_reactions_row_${item.logId}'),
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               ...kReactionEmojis.map((emoji) {
                 final count = item.countForEmoji(emoji);
@@ -2071,15 +2071,15 @@ class _FeedItemCard extends StatelessWidget {
                   onTap: () => onReact(emoji),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 120),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: count > 0 ? 7 : 6,
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
                       color: mine
                           ? TronoColors.terracotta.withValues(alpha: 0.16)
                           : TronoColors.bg(context),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(11),
                       border: Border.all(
                         color: mine
                             ? TronoColors.terracotta
@@ -2090,13 +2090,13 @@ class _FeedItemCard extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(emoji, style: const TextStyle(fontSize: 14)),
+                        Text(emoji, style: const TextStyle(fontSize: 13.5)),
                         if (count > 0) ...[
-                          const SizedBox(width: 4),
+                          const SizedBox(width: 3),
                           Text(
                             '$count',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w900,
                               color: mine
                                   ? TronoColors.terracotta
