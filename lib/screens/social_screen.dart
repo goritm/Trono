@@ -8,6 +8,7 @@ import '../l10n/app_strings.dart';
 import '../models/bathroom_log.dart';
 import '../models/social_models.dart';
 import '../models/social_plus.dart';
+import '../models/throne_wisdom.dart';
 import '../services/google_native_auth_service.dart';
 import '../services/supabase_sync_service.dart';
 import '../state/social_controller.dart';
@@ -871,6 +872,22 @@ class _SocialScreenState extends State<SocialScreen> {
       return widgets;
     }
 
+    final rivalry = WeeklyRivalryEngine.compute(
+      social.feed,
+      currentUserId: social.currentUserId,
+    );
+    if (rivalry.length >= 2) {
+      widgets.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: _WeeklyRivalryBanner(
+            key: const ValueKey('social_weekly_rivalry_banner'),
+            entries: rivalry,
+          ),
+        ),
+      );
+    }
+
     final duoByLogId = social.socialPlus.duoByLogId;
     widgets.addAll(
       social.feed.map((item) {
@@ -880,6 +897,22 @@ class _SocialScreenState extends State<SocialScreen> {
             item: item,
             currentUserId: social.currentUserId,
             syncedDuo: duoByLogId[item.logId],
+            wisdomViewed: social.isWisdomViewed(item.logId),
+            onRevealWisdom: () async {
+              HapticFeedback.mediumImpact();
+              await _showThroneWisdomPosterDialog(
+                context,
+                item: item,
+                currentUserId: social.currentUserId,
+                onReact: (emoji) {
+                  HapticFeedback.selectionClick();
+                  social.toggleReaction(item.logId, emoji);
+                },
+              );
+              if (item.userId != social.currentUserId) {
+                await social.markWisdomViewed(item.logId);
+              }
+            },
             onReact: (emoji) {
               HapticFeedback.selectionClick();
               social.toggleReaction(item.logId, emoji);
@@ -1847,6 +1880,8 @@ class _FeedItemCard extends StatelessWidget {
     required this.onReact,
     required this.onOpenComments,
     this.syncedDuo,
+    this.wisdomViewed = false,
+    this.onRevealWisdom,
   });
 
   final SharedFeedItem item;
@@ -1854,6 +1889,8 @@ class _FeedItemCard extends StatelessWidget {
   final ValueChanged<String> onReact;
   final VoidCallback onOpenComments;
   final SyncedDuoPair? syncedDuo;
+  final bool wisdomViewed;
+  final VoidCallback? onRevealWisdom;
 
   @override
   Widget build(BuildContext context) {
@@ -2005,7 +2042,7 @@ class _FeedItemCard extends StatelessWidget {
                 item.effort != null ||
                 item.durationSeconds != null ||
                 (item.placeLabel?.trim().isNotEmpty ?? false) ||
-                item.tags.isNotEmpty) ...[
+                item.visibleTags.isNotEmpty) ...[
               const SizedBox(height: 10),
               Wrap(
                 spacing: 6,
@@ -2030,11 +2067,104 @@ class _FeedItemCard extends StatelessWidget {
                   if (item.placeLabel != null &&
                       item.placeLabel!.trim().isNotEmpty)
                     _MiniDetailPill('📍 ${item.placeLabel!.trim()}'),
-                  ...item.tags.map((t) => _MiniDetailPill(s.tagLabel(t))),
+                  ...item.visibleTags.map((t) => _MiniDetailPill(s.tagLabel(t))),
                 ],
               ),
             ],
-            if (item.note != null && item.note!.trim().isNotEmpty) ...[
+            if (item.isViewOnceWisdom) ...[
+              const SizedBox(height: 10),
+              if (wisdomViewed && !isMe)
+                Container(
+                  key: ValueKey('wisdom_viewed_pill_${item.logId}'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: TronoColors.bg(context),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: TronoColors.border(context),
+                      width: 1.2,
+                    ),
+                  ),
+                  child: Text(
+                    s.wisdomViewedLabel,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: TronoColors.muted(context),
+                    ),
+                  ),
+                )
+              else
+                GestureDetector(
+                  key: ValueKey('wisdom_sealed_card_${item.logId}'),
+                  onTap: onRevealWisdom,
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: TronoColors.obsidian,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: TronoColors.gold,
+                        width: 1.6,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: TronoColors.gold.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          alignment: Alignment.center,
+                          child: const Text('💣', style: TextStyle(fontSize: 17)),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isMe
+                                    ? s.wisdomSentByYouLabel
+                                    : '🔒 ${s.wisdomSealedTitle}',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w900,
+                                  color: TronoColors.gold,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                s.wisdomSealedSub,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white.withValues(alpha: 0.78),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.auto_awesome_rounded,
+                          color: TronoColors.gold,
+                          size: 18,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ] else if (item.note != null && item.note!.trim().isNotEmpty) ...[
               const SizedBox(height: 8),
               Container(
                 width: double.infinity,
@@ -3126,4 +3256,243 @@ class _GoogleGPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _WeeklyRivalryBanner extends StatelessWidget {
+  const _WeeklyRivalryBanner({super.key, required this.entries});
+
+  final List<WeeklyRivalryEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    const medals = ['👑', '🥈', '🥉'];
+
+    return ChunkyCard(
+      color: isDark ? const Color(0xFF2B2618) : const Color(0xFFFFF8E6),
+      borderColor: TronoColors.gold.withValues(alpha: 0.65),
+      lipColor: TronoColors.goldLip,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Text('⚔️', style: TextStyle(fontSize: 13)),
+              const SizedBox(width: 6),
+              Text(
+                s.weeklyRivalryLabel,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.9,
+                  color: isDark ? TronoColors.gold : TronoColors.goldLip,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (int i = 0; i < entries.length; i++) ...[
+                if (i > 0)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Text(
+                      entries.length == 2 ? 'vs' : '·',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                        color: TronoColors.muted(context),
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: TronoColors.surface(context),
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(
+                        color: i == 0
+                            ? TronoColors.gold
+                            : TronoColors.border(context),
+                        width: i == 0 ? 1.5 : 1.1,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          medals[i.clamp(0, medals.length - 1)],
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            entries[i].displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: TronoColors.ink(context),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          '${entries[i].count}',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                            color: i == 0
+                                ? TronoColors.terracotta
+                                : TronoColors.ink(context),
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> _showThroneWisdomPosterDialog(
+  BuildContext context, {
+  required SharedFeedItem item,
+  required String? currentUserId,
+  required ValueChanged<String> onReact,
+}) async {
+  final s = AppStrings.of(context);
+  final quote = item.note?.trim() ?? '';
+  final localTs = item.timestamp.toLocal();
+  final timeStr =
+      '${localTs.hour.toString().padLeft(2, '0')}:${localTs.minute.toString().padLeft(2, '0')}';
+
+  await showDialog<void>(
+    context: context,
+    barrierColor: Colors.black.withValues(alpha: 0.86),
+    builder: (dialogCtx) {
+      return Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+        child: Container(
+          key: const ValueKey('throne_wisdom_poster_dialog'),
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: TronoColors.darkBg,
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: TronoColors.gold, width: 2.2),
+            boxShadow: [
+              BoxShadow(
+                color: TronoColors.gold.withValues(alpha: 0.22),
+                blurRadius: 28,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text('👑', style: TextStyle(fontSize: 16)),
+                  const SizedBox(width: 6),
+                  Text(
+                    s.wisdomPosterHeader,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.8,
+                      color: TronoColors.gold,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 22),
+              Text(
+                '“$quote”',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 22,
+                  height: 1.38,
+                  fontWeight: FontWeight.w800,
+                  fontStyle: FontStyle.italic,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 22),
+              Text(
+                '— ${item.avatarEmoji} ${item.displayName} · $timeStr',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white.withValues(alpha: 0.72),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: kReactionEmojis.map((emoji) {
+                  return GestureDetector(
+                    onTap: () {
+                      onReact(emoji);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1E222B),
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.16),
+                        ),
+                      ),
+                      child: Text(emoji, style: const TextStyle(fontSize: 15)),
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 20),
+              ChunkyButton(
+                key: const ValueKey('wisdom_poster_burn_btn'),
+                width: double.infinity,
+                color: TronoColors.terracotta,
+                lipColor: TronoColors.terracottaLip,
+                lipHeight: 4,
+                borderRadius: 16,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                onPressed: () => Navigator.of(dialogCtx).pop(),
+                child: Center(
+                  child: Text(
+                    s.wisdomBurnBtn,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }

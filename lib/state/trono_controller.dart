@@ -92,9 +92,11 @@ class TronoController extends ChangeNotifier {
   bool _lockEnabled = false;
   bool _biometricEnabled = true;
 
-  // V1.5 Location & Home mirrors
+  // V1.5 Location & Home/Work mirrors (100% local)
   double? _homeLat;
   double? _homeLng;
+  double? _workLat;
+  double? _workLng;
   bool _autoGpsEnabled = true;
 
   // V1.6 Paid on the Throne mirrors
@@ -143,6 +145,9 @@ class TronoController extends ChangeNotifier {
   double? get homeLat => _homeLat;
   double? get homeLng => _homeLng;
   bool get hasHomeLocation => _homeLat != null && _homeLng != null;
+  double? get workLat => _workLat;
+  double? get workLng => _workLng;
+  bool get hasWorkLocation => _workLat != null && _workLng != null;
   bool get autoGpsEnabled => _autoGpsEnabled;
 
   double? get hourlyRate => _hourlyRate;
@@ -176,6 +181,8 @@ class TronoController extends ChangeNotifier {
     _biometricEnabled = _settings.biometricEnabled;
     _homeLat = _settings.homeLat;
     _homeLng = _settings.homeLng;
+    _workLat = _settings.workLat;
+    _workLng = _settings.workLng;
     _autoGpsEnabled = _settings.autoGpsEnabled;
     _hourlyRate = _settings.hourlyRate;
     _currencySymbol = _settings.currencySymbol;
@@ -383,11 +390,13 @@ class TronoController extends ChangeNotifier {
     final inferredKind = explicitKind ??
         current.locationKind ??
         matched?.locationKind ??
-        LocationService.classifyAgainstHome(
+        LocationService.classifyAgainstBases(
           pos.latitude,
           pos.longitude,
           homeLat: _homeLat,
           homeLng: _homeLng,
+          workLat: _workLat,
+          workLng: _workLng,
         );
 
     final hasExistingPlace =
@@ -481,6 +490,25 @@ class TronoController extends ChangeNotifier {
     _homeLat = null;
     _homeLng = null;
     await _settings.setHomeLocation(null, null);
+    _recomputeDerived();
+    notifyListeners();
+  }
+
+  Future<bool> captureCurrentAsWork() async {
+    final pos = await LocationService.requestAndGetPosition();
+    if (pos == null) return false;
+    _workLat = pos.latitude;
+    _workLng = pos.longitude;
+    await _settings.setWorkLocation(_workLat, _workLng);
+    _recomputeDerived();
+    notifyListeners();
+    return true;
+  }
+
+  Future<void> clearWorkLocation() async {
+    _workLat = null;
+    _workLng = null;
+    await _settings.setWorkLocation(null, null);
     _recomputeDerived();
     notifyListeners();
   }

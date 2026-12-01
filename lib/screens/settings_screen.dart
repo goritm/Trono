@@ -149,6 +149,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
   int _activeAnchor = 0;
   bool _biometricsSupported = false;
   bool _capturingHome = false;
+  bool _capturingWork = false;
+
+  Future<void> _handleSetWork() async {
+    final s = AppStrings.of(context);
+    setState(() => _capturingWork = true);
+    final ok = await widget.controller.captureCurrentAsWork();
+    if (!mounted) return;
+    setState(() => _capturingWork = false);
+    showTronoToast(
+      context,
+      ok ? s.workSavedToast : s.gpsUnavailableToast,
+    );
+  }
 
   @override
   void dispose() {
@@ -913,6 +926,54 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ),
                         onTap: ctrl.clearHomeLocation,
+                      ),
+                    ],
+                    const Divider(height: 1),
+                    ListTile(
+                      key: const ValueKey('settings_set_work_location_tile'),
+                      leading: _ColorIcon(
+                        Icons.work_rounded,
+                        TronoColors.obsidian,
+                      ),
+                      title: Text(
+                        s.setWorkLocationLabel,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      subtitle: Text(
+                        ctrl.hasWorkLocation
+                            ? s.workConfiguredSub
+                            : s.workNotSetSub,
+                      ),
+                      trailing: _capturingWork
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : ctrl.hasWorkLocation
+                              ? const Icon(
+                                  Icons.check_circle_rounded,
+                                  color: TronoColors.sage,
+                                  size: 22,
+                                )
+                              : const Icon(Icons.my_location_rounded, size: 20),
+                      onTap: _capturingWork ? null : _handleSetWork,
+                    ),
+                    if (ctrl.hasWorkLocation) ...[
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: _ColorIcon(
+                          Icons.location_off_rounded,
+                          TronoColors.coral,
+                        ),
+                        title: Text(
+                          s.clearWorkLabel,
+                          style: const TextStyle(
+                            color: TronoColors.coral,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        onTap: ctrl.clearWorkLocation,
                       ),
                     ],
                     const Divider(height: 1),

@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../l10n/app_strings.dart';
 import '../models/bathroom_log.dart';
 import '../models/favorite_place.dart';
+import '../models/throne_wisdom.dart';
 import '../services/location_service.dart';
 import '../theme/app_theme.dart';
 import 'trono_toast.dart';
@@ -85,6 +86,7 @@ class _LogDetailSheetBodyState extends State<_LogDetailSheetBody> {
   late TextEditingController _placeController;
   LocationKind? _locationKind;
   bool _isWfh = false;
+  bool _isViewOnce = false;
   double? _latitude;
   double? _longitude;
   int? _rating;
@@ -121,6 +123,7 @@ class _LogDetailSheetBodyState extends State<_LogDetailSheetBody> {
     _noteController = TextEditingController(text: log?.note ?? '');
     _placeController = TextEditingController(text: log?.placeLabel ?? '');
     _isWfh = log?.isWfh ?? false;
+    _isViewOnce = log?.tags.contains(BathroomLog.viewOnceTag) ?? false;
     _locationKind = log?.locationKind ?? (_isWfh ? LocationKind.home : null);
     _latitude = log?.latitude;
     _longitude = log?.longitude;
@@ -194,6 +197,11 @@ class _LogDetailSheetBodyState extends State<_LogDetailSheetBody> {
       finalTags.add(BathroomLog.wfhTag);
     } else {
       finalTags.remove(BathroomLog.wfhTag);
+    }
+    if (_isViewOnce && _noteController.text.trim().isNotEmpty) {
+      finalTags.add(BathroomLog.viewOnceTag);
+    } else {
+      finalTags.remove(BathroomLog.viewOnceTag);
     }
     final finalLocationKind = _isWfh ? LocationKind.home : _locationKind;
     final hideRating =
@@ -814,8 +822,42 @@ class _LogDetailSheetBodyState extends State<_LogDetailSheetBody> {
                       const SizedBox(height: 18),
                     ],
 
-                    // Free note
-                    _SectionLabel(s.noteField),
+                    // Free note + Throne Wisdom Oracle & View-Once toggle
+                    Row(
+                      children: [
+                        Expanded(child: _SectionLabel(s.noteField)),
+                        TextButton(
+                          key: const ValueKey('log_sheet_oracle_btn'),
+                          onPressed: () {
+                            HapticFeedback.selectionClick();
+                            final quote = ThroneWisdomOracle.pickRandom(
+                              s.locale.languageCode,
+                              avoid: _noteController.text,
+                            );
+                            setState(() {
+                              _noteController.text = quote;
+                            });
+                          },
+                          style: TextButton.styleFrom(
+                            foregroundColor: TronoColors.terracotta,
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            s.wisdomOracleBtn,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 8),
                     TextField(
                       controller: _noteController,
@@ -832,6 +874,35 @@ class _LogDetailSheetBodyState extends State<_LogDetailSheetBody> {
                         ),
                       ),
                     ),
+                    if (_type.includesPoop) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          FilterChip(
+                            key: const ValueKey('log_sheet_view_once_chip'),
+                            label: Text(s.wisdomViewOnceChip),
+                            selected: _isViewOnce,
+                            onSelected: (v) {
+                              HapticFeedback.selectionClick();
+                              setState(() => _isViewOnce = v);
+                            },
+                          ),
+                          if (_isViewOnce) ...[
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                s.wisdomViewOnceHint,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: TronoColors.muted(context),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 18),
 
                     // V2 Privacy toggle

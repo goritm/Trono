@@ -202,11 +202,13 @@ Future<void> tronoWidgetBackgroundCallback(Uri? uri) async {
         settings.favoritePlaces,
       );
       final locKind = matched?.locationKind ??
-          LocationService.classifyAgainstHome(
+          LocationService.classifyAgainstBases(
             pos.latitude,
             pos.longitude,
             homeLat: settings.homeLat,
             homeLng: settings.homeLng,
+            workLat: settings.workLat,
+            workLng: settings.workLng,
           );
       final enriched = log.copyWith(
         latitude: pos.latitude,

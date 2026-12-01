@@ -120,7 +120,9 @@ class _LogTileState extends State<LogTile> with SingleTickerProviderStateMixin {
       chips.add(s.effortName(log.effort!));
     }
     for (final tag
-        in log.tags.where((t) => t != BathroomLog.wfhTag).take(3)) {
+        in log.tags
+            .where((t) => t != BathroomLog.wfhTag && t != BathroomLog.viewOnceTag)
+            .take(3)) {
       chips.add(s.tagLabel(tag));
     }
 
